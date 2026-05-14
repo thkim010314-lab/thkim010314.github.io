@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🪐 우주가 결정해줌</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Space Grotesk',sans-serif;background:#000;color:#fff;min-height:100vh;overflow-x:hidden;user-select:none;}
+#starfield{position:fixed;inset:0;z-index:0;overflow:hidden;}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle var(--d,3s) ease-in-out infinite var(--delay,0s);}
+@keyframes twinkle{0%,100%{opacity:.2;transform:scale(1);}50%{opacity:1;transform:scale(1.5);}}
+.nebula{position:fixed;border-radius:50%;filter:blur(90px);opacity:.1;pointer-events:none;z-index:0;}
+.main{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:1.5rem 1rem 4rem;}
+
+/* LANG BAR */
+.lang-bar{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-bottom:1.25rem;max-width:600px;}
+.lang-btn{height:28px;padding:0 12px;border:1px solid rgba(255,255,255,.15);border-radius:100px;background:transparent;font-size:11px;color:rgba(255,255,255,.5);cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .15s;letter-spacing:.3px;}
+.lang-btn:hover{border-color:rgba(255,255,255,.4);color:rgba(255,255,255,.9);}
+.lang-btn.on{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.6);color:#fff;font-weight:600;}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:1rem;}
+.header-title{font-size:clamp(20px,5vw,34px);font-weight:700;letter-spacing:-1px;margin-bottom:.4rem;}
+.header-title span{background:linear-gradient(135deg,#a78bfa,#60a5fa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.header-sub{font-size:13px;color:rgba(255,255,255,.45);letter-spacing:.3px;}
+
+/* PLANET LABEL */
+.planet-label{font-size:11px;color:rgba(255,255,255,.4);margin-bottom:.75rem;letter-spacing:1px;text-transform:uppercase;}
+
+/* SOLAR SYSTEM */
+.solar-wrap{position:relative;width:min(680px,96vw);height:min(680px,96vw);margin:0 auto 1rem;}
+.sun{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer;z-index:10;transition:transform .2s;display:flex;align-items:center;justify-content:center;}
+.sun:hover{transform:translate(-50%,-50%) scale(1.1);}
+.sun.selected{box-shadow:0 0 30px #ffd700,0 0 60px rgba(255,215,0,.4);}
+.sun-glow{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;animation:pulse-sun 3s ease-in-out infinite;pointer-events:none;}
+@keyframes pulse-sun{0%,100%{opacity:.25;transform:translate(-50%,-50%) scale(1);}50%{opacity:.55;transform:translate(-50%,-50%) scale(1.2);}}
+.orbit{position:absolute;top:50%;left:50%;border-radius:50%;border:1px solid rgba(255,255,255,.06);transform:translate(-50%,-50%);pointer-events:none;}
+.planet-orbit{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);animation:spin var(--spd,10s) linear infinite;pointer-events:none;}
+@keyframes spin{from{transform:translate(-50%,-50%) rotate(var(--start,0deg));}to{transform:translate(-50%,-50%) rotate(calc(var(--start,0deg) + 360deg));}}
+.planet-wrap{position:absolute;transform:translate(-50%,-50%);animation:cspin var(--spd,10s) linear infinite;cursor:pointer;pointer-events:all;display:flex;flex-direction:column;align-items:center;gap:3px;}
+@keyframes cspin{from{transform:translate(-50%,-50%) rotate(calc(var(--start,0deg) * -1));}to{transform:translate(-50%,-50%) rotate(calc(var(--start,0deg) * -1 - 360deg));}}
+.planet-wrap:hover .planet-body{transform:scale(1.2);}
+.planet-body{border-radius:50%;transition:transform .15s,box-shadow .2s;position:relative;overflow:visible;}
+.planet-flag{font-size:clamp(7px,1.6vw,12px);line-height:1;}
+.planet-name{font-size:clamp(6px,1.4vw,10px);color:rgba(255,255,255,.65);white-space:nowrap;font-weight:500;}
+.planet-wrap.selected .planet-body{box-shadow:0 0 18px var(--pc),0 0 36px var(--pc);}
+
+/* SOUND BTN */
+.sound-btn{position:fixed;top:1rem;right:1rem;z-index:100;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;backdrop-filter:blur(10px);}
+.sound-btn:hover{background:rgba(255,255,255,.2);}
+
+/* SELECTED INFO */
+.selected-info{font-size:13px;color:rgba(255,255,255,.45);margin-bottom:.75rem;height:18px;transition:color .2s;}
+.selected-info.active{color:rgba(255,255,255,.8);}
+
+/* DECIDE BTN */
+.decide-btn{padding:15px 44px;background:linear-gradient(135deg,#7c3aed,#2563eb);border:none;border-radius:100px;color:#fff;font-size:17px;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:transform .15s,box-shadow .15s;box-shadow:0 0 30px rgba(124,58,237,.4);margin-bottom:1.25rem;letter-spacing:-.3px;}
+.decide-btn:hover{transform:scale(1.05);box-shadow:0 0 50px rgba(124,58,237,.6);}
+.decide-btn:active{transform:scale(.97);}
+.decide-btn:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+
+/* LOADING */
+.loading-wrap{display:none;flex-direction:column;align-items:center;gap:10px;margin-bottom:1rem;}
+.loading-wrap.show{display:flex;}
+.loading-text{font-size:14px;color:rgba(255,255,255,.55);animation:fade-t 1.4s ease-in-out infinite;}
+@keyframes fade-t{0%,100%{opacity:.3;}50%{opacity:1;}}
+.orbit-loader{width:52px;height:52px;position:relative;}
+.orbit-loader::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:#a78bfa;animation:spin2 .8s linear infinite;}
+.orbit-loader::after{content:'';position:absolute;inset:8px;border-radius:50%;border:2px solid transparent;border-top-color:#60a5fa;animation:spin2 1.2s linear infinite reverse;}
+@keyframes spin2{to{transform:rotate(360deg);}}
+
+/* RESULT CARD */
+.result-card{width:min(420px,94vw);background:rgba(255,255,255,.06);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:1.75rem;text-align:center;animation:pop .4s cubic-bezier(.34,1.56,.64,1);display:none;}
+.result-card.show{display:block;}
+@keyframes pop{from{opacity:0;transform:scale(.85) translateY(20px);}to{opacity:1;transform:scale(1) translateY(0);}}
+.result-label{font-size:10px;letter-spacing:2px;color:rgba(255,255,255,.35);text-transform:uppercase;margin-bottom:.6rem;}
+.result-food{font-size:clamp(26px,6vw,42px);font-weight:700;margin-bottom:.4rem;letter-spacing:-1px;}
+.result-desc{font-size:13px;color:rgba(255,255,255,.6);line-height:1.7;margin-bottom:1rem;}
+.result-planet{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;color:rgba(255,255,255,.35);margin-bottom:1rem;}
+.result-dot{width:9px;height:9px;border-radius:50%;}
+.again-btn{padding:9px 26px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:100px;color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .15s;}
+.again-btn:hover{background:rgba(255,255,255,.18);}
+
+/* RIPPLE */
+@keyframes ripple{0%{transform:translate(-50%,-50%) scale(0);opacity:.5;}100%{transform:translate(-50%,-50%) scale(4);opacity:0;}}
+.ripple{position:absolute;top:50%;left:50%;border-radius:50%;background:rgba(255,255,255,.25);width:100%;height:100%;animation:ripple .6s ease-out forwards;pointer-events:none;}
+
+footer{position:relative;z-index:1;text-align:center;padding:1rem;font-size:11px;color:rgba(255,255,255,.2);}
+footer a{color:rgba(255,255,255,.2);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.1);}
+footer a:hover{color:rgba(255,255,255,.45);}
+</style>
+</head>
+<body>
+
+<div id="starfield"></div>
+<div class="nebula" style="width:600px;height:600px;top:-150px;left:-150px;background:radial-gradient(#7c3aed,transparent 70%);"></div>
+<div class="nebula" style="width:500px;height:500px;bottom:-100px;right:-100px;background:radial-gradient(#1d4ed8,transparent 70%);"></div>
+<div class="nebula" style="width:350px;height:350px;top:45%;right:5%;background:radial-gradient(#0f766e,transparent 70%);"></div>
+
+<button class="sound-btn" id="sound-btn" onclick="toggleSound()" title="Sound">🔇</button>
+
+<div class="main">
+  <div class="lang-bar" id="lang-bar"></div>
+  <div class="header">
+    <div class="header-title"><span id="ht-main"></span></div>
+    <div class="header-sub" id="ht-sub"></div>
+  </div>
+  <div class="planet-label" id="planet-label"></div>
+  <div class="solar-wrap" id="solar"></div>
+  <div class="selected-info" id="sel-info"></div>
+  <button class="decide-btn" id="decide-btn" onclick="decide()" disabled></button>
+  <div class="loading-wrap" id="loading">
+    <div class="orbit-loader"></div>
+    <div class="loading-text" id="loading-text"></div>
+  </div>
+  <div class="result-card" id="result"></div>
+</div>
+
+<footer>© <a href="https://www.instagram.com/co01_kids" target="_blank" rel="noopener">@co01_kids</a></footer>
+
+<script>
+// ── AUDIO ENGINE ─────────────────────────────────────
+let audioCtx = null, soundOn = false;
+let drones = [], noiseNode = null, masterGain = null;
+
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+  masterGain.connect(audioCtx.destination);
+  buildSpaceAmbience();
+}
+
+function buildSpaceAmbience() {
+  // Brown noise (space-like rumble)
+  const bufSize = audioCtx.sampleRate * 4;
+  const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  let lastOut = 0;
+  for (let i = 0; i < bufSize; i++) {
+    const w = Math.random() * 2 - 1;
+    data[i] = (lastOut + 0.02 * w) / 1.02;
+    lastOut = data[i];
+    data[i] *= 3.5;
+  }
+  noiseNode = audioCtx.createBufferSource();
+  noiseNode.buffer = buf;
+  noiseNode.loop = true;
+  const nFilter = audioCtx.createBiquadFilter();
+  nFilter.type = 'lowpass';
+  nFilter.frequency.value = 180;
+  const nGain = audioCtx.createGain();
+  nGain.gain.value = 0.06;
+  noiseNode.connect(nFilter);
+  nFilter.connect(nGain);
+  nGain.connect(masterGain);
+  noiseNode.start();
+
+  // Drone oscillators — ethereal space chords
+  const freqs = [55, 82.4, 110, 164.8, 220, 329.6];
+  freqs.forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    const lfo = audioCtx.createOscillator();
+    const lfoG = audioCtx.createGain();
+    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+    osc.frequency.value = f;
+    lfo.frequency.value = 0.08 + i * 0.04;
+    lfoG.gain.value = f * 0.003;
+    lfo.connect(lfoG);
+    lfoG.connect(osc.frequency);
+    g.gain.value = 0.018 / (i + 1);
+    osc.connect(g);
+    g.connect(masterGain);
+    lfo.start();
+    osc.start();
+    drones.push(osc, lfo);
+  });
+
+  // Occasional sparkle pings
+  schedulePing();
+}
+
+function schedulePing() {
+  if (!audioCtx) return;
+  const delay = 4000 + Math.random() * 8000;
+  setTimeout(() => {
+    if (soundOn && audioCtx) {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const freqs = [440, 528, 639, 741, 852, 963];
+      osc.frequency.value = freqs[Math.floor(Math.random() * freqs.length)] * (Math.random() > .5 ? 2 : 1);
+      osc.type = 'sine';
+      g.gain.setValueAtTime(0, audioCtx.currentTime);
+      g.gain.linearRampToValueAtTime(0.04, audioCtx.currentTime + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 2.5);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 2.6);
+    }
+    schedulePing();
+  }, delay);
+}
+
+function toggleSound() {
+  initAudio();
+  soundOn = !soundOn;
+  const btn = document.getElementById('sound-btn');
+  if (soundOn) {
+    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(1, audioCtx.currentTime + 1.5);
+    btn.textContent = '🔊';
+  } else {
+    masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1);
+    btn.textContent = '🔇';
+  }
+}
+
+// ── DATA ─────────────────────────────────────────────
+const PLANETS = [
+  {
+    id:'sun', flag:'🇰🇷', color:'#ffd700', glow:'#ffd700', size:62, lang:'ko', isSun:true,
+    name:{ko:'☀️ 태양',en:'☀️ Sun',ja:'☀️ 太陽',zh:'☀️ 太阳',es:'☀️ Sol',fr:'☀️ Soleil',pt:'☀️ Sol',hi:'☀️ सूर्य',ru:'☀️ Солнце',ar:'☀️ الشمس'},
+    country:{ko:'한국',en:'Korea',ja:'韓国',zh:'韩国',es:'Corea',fr:'Corée',pt:'Coreia',hi:'कोरिया',ru:'Корея',ar:'كوريا'},
+    foods:[
+      {n:'치킨 🍗',d:'오늘도 치킨이다. 우주도 알고 있었다.'},
+      {n:'삼겹살 🥓',d:'삼겹살에 소주 한 잔. 이건 운명.'},
+      {n:'떡볶이 🌶️',d:'매콤달콤. 오늘 네 기분이 딱 이렇다.'},
+      {n:'라면 🍜',d:'인생은 라면처럼 단순하게. 봉지 뜯어.'},
+      {n:'김밥 🍙',d:'편의점 삼각김밥도 괜찮음. 우주는 검소하다.'},
+      {n:'짜장면 🍝',d:'짜장면 시켜. 지금 당장.'},
+      {n:'순대국밥 🍲',d:'속이 빈 것처럼 허전할 때. 순대국밥.'},
+      {n:'파스타 🍝',d:'오늘 나를 좀 대접해줘.'},
+      {n:'된장찌개 🫕',d:'엄마 생각난다. 된장찌개 먹자.'},
+      {n:'비빔밥 🥗',d:'골고루 섞어라. 인생처럼.'},
+      {n:'냉면 🍜',d:'오늘 왠지 냉면 당긴다. 우주가 맞다.'},
+      {n:'감자탕 🦴',d:'뼈 속까지 따뜻하게. 우주의 배려.'},
+      {n:'쌀국수 🍜',d:'가볍게 먹고 싶은 날. 쌀국수.'},
+      {n:'우동 🍵',d:'따뜻하고 부드럽게. 우주가 널 위로한다.'},
+      {n:'초밥 🍣',d:'오늘 좀 사치 부려도 됨. 우주 허락함.'},
+      {n:'족발 🐷',d:'맥주랑 족발. 이게 행복이다.'},
+      {n:'해물파전 🥞',d:'비 오는 날 전. 지금 당장 부쳐.'},
+      {n:'설렁탕 🍲',d:'뽀얀 국물. 오늘 몸이 허한 날이다.'},
+      {n:'곱창 🫀',d:'곱창 전골 한 판. 우주가 용감한 선택을 했다.'},
+      {n:'부대찌개 🍲',d:'라면사리 추가. 이건 공식이다.'},
+      {n:'만두 🥟',d:'왕만두 쪄서 간장에 찍어. 심플 이즈 베스트.'},
+      {n:'갈비찜 🍖',d:'오늘 좀 든든하게. 갈비찜.'},
+      {n:'칼국수 🍜',d:'손칼국수 한 그릇. 우주가 손수 만들어줬다.'},
+      {n:'삼계탕 🐔',d:'몸 보신이 필요해 보인다. 삼계탕.'},
+      {n:'마라탕 🌶️',d:'마라탕 진짜 매운 거로. 오늘 각오됐냐.'},
+      {n:'떡국 🍲',d:'뜨끈한 떡국. 우주도 국물파다.'},
+      {n:'오뎅 꼬치 🍢',d:'포장마차 오뎅 국물. 소박하지만 완벽하다.'},
+      {n:'전복죽 🐚',d:'고급지게 먹자. 오늘 하루 수고했다.'},
+      {n:'쫄면 🍜',d:'쫄깃쫄깃. 우주도 탱글탱글한 거 좋아한다.'},
+      {n:'닭갈비 🐔',d:'철판 닭갈비. 볶으면서 먹는 재미가 있다.'},
+    ]
+  },
+  {
+    id:'mercury', flag:'🇺🇸', color:'#b5b5b5', glow:'#cccccc', size:20, lang:'en',
+    name:{ko:'수성 🪨',en:'Mercury 🪨',ja:'水星 🪨',zh:'水星 🪨',es:'Mercurio 🪨',fr:'Mercure 🪨',pt:'Mercúrio 🪨',hi:'बुध 🪨',ru:'Меркурий 🪨',ar:'عطارد 🪨'},
+    country:{ko:'미국',en:'USA',ja:'アメリカ',zh:'美国',es:'EE.UU.',fr:'États-Unis',pt:'EUA',hi:'अमेरिका',ru:'США',ar:'أمريكا'},
+    foods:[
+      {n:'Burger 🍔',d:"Classic. Iconic. The universe never doubts this."},
+      {n:'Pizza 🍕',d:'Whole pizza. No sharing. Universe approved.'},
+      {n:'Mac & Cheese 🧀',d:'Comfort food activated. This is your destiny.'},
+      {n:'BBQ Ribs 🍖',d:'Get messy. The universe gives permission.'},
+      {n:'Hot Dog 🌭',d:'Simple. Undefeated. Timeless.'},
+      {n:'Tacos 🌮',d:'Taco Tuesday every day now.'},
+      {n:'Fried Chicken 🍗',d:"Crispy. Golden. The universe is generous today."},
+      {n:'Ramen 🍜',d:'College energy. Peak energy.'},
+      {n:'Pancakes 🥞',d:'Stack them high. Drown them in syrup. You deserve it.'},
+      {n:'Clam Chowder 🦪',d:'Creamy. Comforting. The universe is nostalgic.'},
+      {n:'Philly Cheesesteak 🥖',d:'Melted cheese on steak. The universe is extra today.'},
+      {n:'Pulled Pork Sandwich 🥪',d:'Slow cooked perfection. Good things take time.'},
+      {n:'Buffalo Wings 🐔',d:'Extra sauce. No regrets. Universe said so.'},
+      {n:'Lobster Roll 🦞',d:'Treat yourself. The universe says yes.'},
+      {n:'Corn Dog 🌽',d:'State fair vibes. Universe is nostalgic today.'},
+      {n:'Biscuits & Gravy 🥐',d:"Southern comfort. The universe wraps you in warmth."},
+      {n:'Grilled Cheese 🧀',d:'Tomato soup on the side. Classic combo. Universe approved.'},
+      {n:'Cobb Salad 🥗',d:'Actually healthy today? Universe is surprised too.'},
+      {n:'Pot Pie 🥧',d:'Flaky crust. Warm filling. Universe is cozy mode.'},
+      {n:'New England Clam Bake 🦞',d:'The whole ocean on your plate. Universe goes big.'},
+      {n:'Nachos 🧀',d:'Load them up. Everything on top. Universe said go wild.'},
+      {n:'Chicken Pot Pie 🥧',d:'Grandma energy. Universe cares about you.'},
+      {n:'Loaded Fries 🍟',d:'Cheese, bacon, sour cream. Universe has no chill.'},
+      {n:'Peanut Butter & Jelly 🥜',d:'You need simplicity right now. Universe knows.'},
+      {n:'Meatball Sub 🥖',d:'Saucy, cheesy, massive. Universe goes hard.'},
+      {n:'Key Lime Pie 🥧',d:'Something sweet and tangy. Universe is in Florida mode.'},
+      {n:'Breakfast Burrito 🌯',d:'It\'s always breakfast time somewhere. Universe confirms.'},
+      {n:'Sloppy Joe 🥪',d:'Messy but delicious. Just like life.'},
+      {n:'Deep Dish Pizza 🍕',d:'Chicago energy. The universe likes depth.'},
+      {n:'Funnel Cake 🍩',d:'Carnival vibes only. Universe is playful today.'},
+    ]
+  },
+  {
+    id:'venus', flag:'🇯🇵', color:'#e8c4e8', glow:'#d8a8d8', size:30, lang:'ja',
+    name:{ko:'금성 🌸',en:'Venus 🌸',ja:'金星 🌸',zh:'金星 🌸',es:'Venus 🌸',fr:'Vénus 🌸',pt:'Vênus 🌸',hi:'शुक्र 🌸',ru:'Венера 🌸',ar:'الزهرة 🌸'},
+    country:{ko:'일본',en:'Japan',ja:'日本',zh:'日本',es:'Japón',fr:'Japon',pt:'Japão',hi:'जापान',ru:'Япония',ar:'اليابان'},
+    foods:[
+      {n:'ラーメン 🍜',d:'宇宙の命令だ。今すぐラーメンを食べろ。'},
+      {n:'寿司 🍣',d:'宇宙は今日あなたに寿司を食べさせたい。'},
+      {n:'たこ焼き 🐙',d:'大阪のソウルフード。今すぐ食べろ。'},
+      {n:'カレーライス 🍛',d:'迷ったらカレー。宇宙も同意する。'},
+      {n:'唐揚げ 🍗',d:'からあげ最高。宇宙も認めた。'},
+      {n:'焼き肉 🥩',d:'今夜は焼き肉だ。宇宙が決めた。'},
+      {n:'おにぎり 🍙',d:'シンプルだが最強。コンビニへ急げ。'},
+      {n:'天ぷら 🦐',d:'今日ちょっと贅沢しちゃって。'},
+      {n:'うどん 🍵',d:'温かいうどん。宇宙があなたを包み込む。'},
+      {n:'そば 🍜',d:'細く長く。宇宙は哲学的だ。'},
+      {n:'親子丼 🐔',d:'ふわふわ卵。今日は優しい気持ちになれる。'},
+      {n:'海鮮丼 🐟',d:'新鮮な海の幸。宇宙は太っ腹だ。'},
+      {n:'お好み焼き 🥞',d:'自分で焼く楽しさ。宇宙は参加型だ。'},
+      {n:'餃子 🥟',d:'カリカリ皮に肉汁。宇宙はジューシーが好き。'},
+      {n:'鍋 🫕',d:'みんなで囲む鍋。宇宙はチームプレーヤーだ。'},
+      {n:'納豆ご飯 🫘',d:'賛否両論だが宇宙は納豆派だ。'},
+      {n:'冷やし中華 🍜',d:'夏の定番。宇宙も汗をかく。'},
+      {n:'チャーハン 🍳',d:'パラパラ炒飯。宇宙は火力が強い。'},
+      {n:'モツ煮込み 🫕',d:'居酒屋の定番。今夜は一杯やろう。'},
+      {n:'カツ丼 🍱',d:'勝負飯だ。宇宙が応援している。'},
+      {n:'味噌汁定食 🍱',d:'和の心。宇宙は日本文化が好き。'},
+      {n:'刺身盛り合わせ 🐟',d:'新鮮さが命。宇宙は鮮度重視。'},
+      {n:'ざるそば 🍜',d:'シンプルこそ最高。宇宙は禅に近い。'},
+      {n:'肉じゃが 🥔',d:'家庭の味。宇宙も懐かしがっている。'},
+      {n:'豚汁定食 🥣',d:'根菜たっぷり。宇宙は栄養を気にしている。'},
+      {n:'牛丼 🥩',d:'早い。安い。旨い。宇宙も認める三原則。'},
+      {n:'エビフライ 🦐',d:'サクサク衣。宇宙は食感にこだわる。'},
+      {n:'ちゃんぽん 🍜',d:'具だくさん。宇宙は贅沢が好き。'},
+      {n:'ソースカツ丼 🍱',d:'福井の名物。宇宙は地方グルメも知っている。'},
+      {n:'すき焼き 🥩',d:'甘辛いたれが最高。宇宙は甘口派。'},
+    ]
+  },
+  {
+    id:'earth', flag:'🇬🇧', color:'#4fa3e0', glow:'#6ab8f0', size:34, lang:'en',
+    name:{ko:'지구 🌍',en:'Earth 🌍',ja:'地球 🌍',zh:'地球 🌍',es:'Tierra 🌍',fr:'Terre 🌍',pt:'Terra 🌍',hi:'पृथ्वी 🌍',ru:'Земля 🌍',ar:'الأرض 🌍'},
+    country:{ko:'영국',en:'UK',ja:'イギリス',zh:'英国',es:'Reino Unido',fr:'Royaume-Uni',pt:'Reino Unido',hi:'यूके',ru:'Великобритания',ar:'المملكة المتحدة'},
+    foods:[
+      {n:'Fish & Chips 🐟',d:'The universe wrapped it in newspaper. Eat.'},
+      {n:'Full English Breakfast 🍳',d:'Beans. Sausage. Toast. The holy trinity.'},
+      {n:'Chicken Tikka Masala 🍛',d:"Britain's true national dish. Universe agrees."},
+      {n:"Shepherd's Pie 🥧",d:'Cozy. Warm. Universe puts you in safe mode.'},
+      {n:'Beans on Toast 🍞',d:"It's weird. It works. Like you."},
+      {n:"Nando's 🍗",d:'Extra Hot. Universe says no fear today.'},
+      {n:'Jacket Potato 🥔',d:'Add cheese. Add everything. Universe says yes.'},
+      {n:'Pasty 🥟',d:'Proper Cornish pasty. Universe is classy.'},
+      {n:'Sunday Roast 🍖',d:'Gravy on everything. Universe is traditional.'},
+      {n:'Sticky Toffee Pudding 🍮',d:'Dessert for dinner. Universe allows it today.'},
+      {n:'Scotch Egg 🥚',d:'Perfectly portable. Universe is practical.'},
+      {n:'Bangers & Mash 🥔',d:'Sausages in gravy mash. Pub classics forever.'},
+      {n:'Ploughman\'s Lunch 🧀',d:'Bread. Cheese. Pickles. Universe keeps it real.'},
+      {n:'Steak & Kidney Pie 🥧',d:'Old school but legendary. Universe respects tradition.'},
+      {n:'Prawn Cocktail 🦐',d:'Very retro. Universe is nostalgic today.'},
+      {n:'Eton Mess 🍓',d:'Messy but gorgeous. Just like the universe.'},
+      {n:'Toad in the Hole 🍳',d:'Sausages in batter. Universe is creative.'},
+      {n:'Welsh Rarebit 🧀',d:'Fancy cheese on toast. Universe is sophisticated.'},
+      {n:'Kedgeree 🍚',d:'Smoked fish and rice. Universe is cultured.'},
+      {n:'Pot Noodle 🍜',d:'Desperate times. Universe is honest.'},
+      {n:'Coronation Chicken 🍗',d:'Curry mayo on chicken. Classic British fusion.'},
+      {n:'Bread & Butter Pudding 🍞',d:'Bread recycled into dessert. Universe is resourceful.'},
+      {n:'Pea & Ham Soup 🫘',d:'Hearty and filling. Universe says warm up.'},
+      {n:'Black Pudding 🩸',d:'Not for everyone. Universe is testing you.'},
+      {n:'Cream Tea 🫖',d:'Scones. Clotted cream. Jam. Universe is proper today.'},
+      {n:'Haggis 🏴󠁧󠁢󠁳󠁣󠁴󠁿',d:'Scottish soul food. Universe is adventurous.'},
+      {n:'Bubble & Squeak 🥬',d:'Leftover magic. Universe hates waste.'},
+      {n:'Cheese & Pickle Sandwich 🥪',d:'Simple perfection. Universe is a minimalist.'},
+      {n:'Spotted Dick 🍮',d:'Yes it\'s a real pudding. Universe has a sense of humour.'},
+      {n:'Devonshire Split 🍞',d:'Cream bun done right. Universe is Devon today.'},
+    ]
+  },
+  {
+    id:'mars', flag:'🇨🇳', color:'#e05c3a', glow:'#e87a5c', size:26, lang:'zh',
+    name:{ko:'화성 🔴',en:'Mars 🔴',ja:'火星 🔴',zh:'火星 🔴',es:'Marte 🔴',fr:'Mars 🔴',pt:'Marte 🔴',hi:'मंगल 🔴',ru:'Марс 🔴',ar:'المريخ 🔴'},
+    country:{ko:'중국',en:'China',ja:'中国',zh:'中国',es:'China',fr:'Chine',pt:'China',hi:'चीन',ru:'Китай',ar:'الصين'},
+    foods:[
+      {n:'火锅 🍲',d:'宇宙今天给你安排了火锅。不得不吃。'},
+      {n:'炒饭 🍳',d:'简单、好吃，宇宙认可。'},
+      {n:'北京烤鸭 🦆',d:'今天你值得吃好的。宇宙命令你去吃烤鸭。'},
+      {n:'小笼包 🥟',d:'慢慢吃，小心烫。宇宙提醒你。'},
+      {n:'麻辣烫 🌶️',d:'宇宙今天让你出汗。麻辣烫走起。'},
+      {n:'宫保鸡丁 🍗',d:'经典永不过时。宇宙同意。'},
+      {n:'兰州拉面 🍜',d:'一碗拉面，治愈一切。'},
+      {n:'煎饼果子 🥞',d:'早饭吃了吗？宇宙提醒你。'},
+      {n:'糖醋里脊 🍖',d:'酸甜可口。宇宙今天心情不错。'},
+      {n:'水煮鱼 🐟',d:'麻辣鲜香。宇宙不怕辣。'},
+      {n:'扬州炒饭 🍳',d:'蛋炒饭的最高境界。宇宙有品味。'},
+      {n:'夫妻肺片 🐄',d:'名字吓人，味道绝了。宇宙很大胆。'},
+      {n:'回锅肉 🥩',d:'四川经典。宇宙爱川菜。'},
+      {n:'酸辣汤 🍲',d:'酸辣开胃。宇宙让你食欲大开。'},
+      {n:'红烧肉 🥩',d:'毛主席最爱。宇宙有历史感。'},
+      {n:'清蒸鱼 🐟',d:'清淡健康。宇宙今天关心你的身体。'},
+      {n:'锅包肉 🍖',d:'东北特色。宇宙今天有地域情怀。'},
+      {n:'叫花鸡 🐔',d:'用泥巴烤的鸡。宇宙很有创意。'},
+      {n:'佛跳墙 🫕',d:'最高级的汤。宇宙今天让你奢侈一把。'},
+      {n:'东坡肉 🥩',d:'苏东坡的智慧。宇宙有文化底蕴。'},
+      {n:'炸酱面 🍜',d:'北京人的骄傲。宇宙今天在北京。'},
+      {n:'酸菜鱼 🐟',d:'鲜、辣、酸。宇宙三重奏。'},
+      {n:'手抓羊肉 🐑',d:'新疆风情。宇宙带你去远方。'},
+      {n:'剁椒鱼头 🐟',d:'湖南人的灵魂。宇宙今天很热情。'},
+      {n:'螺蛳粉 🐌',d:'臭名昭著但好吃。宇宙不在乎别人的眼光。'},
+      {n:'汤圆 🍡',d:'甜甜的。宇宙今天希望你开心。'},
+      {n:'月饼 🥮',d:'传统的味道。宇宙尊重传统。'},
+      {n:'糖葫芦 🍡',d:'酸甜酥脆。宇宙有童心。'},
+      {n:'葱油拌面 🍜',d:'极简主义的完美。宇宙今天是极简派。'},
+      {n:'豆腐脑 🫘',d:'咸甜之争永不结束。宇宙不选边。'},
+    ]
+  },
+  {
+    id:'jupiter', flag:'🇮🇳', color:'#c9844a', glow:'#d89a60', size:50, lang:'hi',
+    name:{ko:'목성 🟤',en:'Jupiter 🟤',ja:'木星 🟤',zh:'木星 🟤',es:'Júpiter 🟤',fr:'Jupiter 🟤',pt:'Júpiter 🟤',hi:'बृहस्पति 🟤',ru:'Юпитер 🟤',ar:'المشتري 🟤'},
+    country:{ko:'인도',en:'India',ja:'インド',zh:'印度',es:'India',fr:'Inde',pt:'Índia',hi:'भारत',ru:'Индия',ar:'الهند'},
+    foods:[
+      {n:'Biryani 🍛',d:'ब्रह्मांड ने आज बिरयानी का आदेश दिया है।'},
+      {n:'Butter Chicken 🍗',d:'आज रात बटर चिकन। यही तुम्हारी नियति है।'},
+      {n:'Samosa 🥟',d:'चाय के साथ समोसा। यह जीवन का अर्थ है।'},
+      {n:'Dosa 🫓',d:'नाश्ते में डोसा। ब्रह्मांड ने तय किया।'},
+      {n:'Chole Bhature 🍽️',d:'पूरा पेट भरो। ब्रह्मांड कह रहा है।'},
+      {n:'Paneer Tikka 🧀',d:'आज शाकाहारी दिन है।'},
+      {n:'Pani Puri 💧',d:'सड़क के किनारे पानी पूरी। यही असली खुशी है।'},
+      {n:'Masala Chai ☕',d:'खाना नहीं, चाय पियो। ब्रह्मांड समझता है।'},
+      {n:'Rajma Chawal 🫘',d:'घर का खाना। ब्रह्मांड माँ की याद दिला रहा है।'},
+      {n:'Dal Makhani 🫕',d:'मक्खन भरी दाल। ब्रह्मांड आज उदार है।'},
+      {n:'Palak Paneer 🌿',d:'हरा मतलब स्वास्थ्य। ब्रह्मांड तुम्हारी परवाह करता है।'},
+      {n:'Tandoori Chicken 🍗',d:'तंदूर की आंच। ब्रह्मांड में भी आग है।'},
+      {n:'Rogan Josh 🍖',d:'कश्मीरी शान। ब्रह्मांड आज रॉयल है।'},
+      {n:'Gulab Jamun 🟤',d:'मीठे की जरूरत है आज। ब्रह्मांड मिठाई चाहता है।'},
+      {n:'Halwa Puri 🥞',d:'रविवार वाला नाश्ता। ब्रह्मांड को आराम चाहिए।'},
+      {n:'Idli Sambhar 🍚',d:'दक्षिण भारतीय सादगी। ब्रह्मांड आज सरल है।'},
+      {n:'Vada Pav 🍔',d:'मुंबई का दिल। ब्रह्मांड आज भागदौड़ में है।'},
+      {n:'Pav Bhaji 🍞',d:'सड़क का स्वाद। ब्रह्मांड स्ट्रीट फूड का दीवाना है।'},
+      {n:'Korma 🍛',d:'हल्की और खुशबूदार। ब्रह्मांड आज नरम है।'},
+      {n:'Malai Kofta 🧆',d:'मलाईदार गोले। ब्रह्मांड आज शाही है।'},
+      {n:'Dhokla 🟡',d:'गुजराती हल्कापन। ब्रह्मांड स्वस्थ विकल्प देता है।'},
+      {n:'Misal Pav 🌶️',d:'तीखा और चटपटा। ब्रह्मांड आज मसालेदार है।'},
+      {n:'Kulfi 🍦',d:'असली भारतीय आइसक्रीम। ब्रह्मांड मीठा दे रहा है।'},
+      {n:'Litti Chokha 🫙',d:'बिहार का खजाना। ब्रह्मांड जड़ों से जुड़ा है।'},
+      {n:'Kachori 🥟',d:'कुरकुरी बाहर, मसालेदार अंदर। ब्रह्मांड दोगला नहीं।'},
+      {n:'Fish Curry 🐟',d:'तटीय स्वाद। ब्रह्मांड समुद्र की ओर बुला रहा है।'},
+      {n:'Sevai Kheer 🍚',d:'त्योहार जैसा माहौल। ब्रह्मांड जश्न मना रहा है।'},
+      {n:'Aloo Paratha 🥙',d:'सरसों के तेल में तला। ब्रह्मांड पंजाबी है आज।'},
+      {n:'Bhel Puri 🫙',d:'चटपटा मिश्रण। ब्रह्मांड भी मिश्रण पसंद करता है।'},
+      {n:'Rasmalai 🥛',d:'रसीली मिठाई। ब्रह्मांड आज तुम्हें मुस्कुराना चाहता है।'},
+    ]
+  },
+  {
+    id:'saturn', flag:'🇧🇷', color:'#e8d44d', glow:'#f0e070', size:44, lang:'pt',
+    name:{ko:'토성 💛',en:'Saturn 💛',ja:'土星 💛',zh:'土星 💛',es:'Saturno 💛',fr:'Saturne 💛',pt:'Saturno 💛',hi:'शनि 💛',ru:'Сатурн 💛',ar:'زحل 💛'},
+    country:{ko:'브라질',en:'Brazil',ja:'ブラジル',zh:'巴西',es:'Brasil',fr:'Brésil',pt:'Brasil',hi:'ब्राजील',ru:'Бразилия',ar:'البرازيل'},
+    foods:[
+      {n:'Churrasco 🥩',d:'O universo mandou grelhar. Vai lá.'},
+      {n:'Feijoada 🫘',d:'A comida da alma brasileira. O universo decidiu.'},
+      {n:'Pão de Queijo 🧀',d:'Simples e perfeito. Igual você.'},
+      {n:'Brigadeiro 🍫',d:'O universo quer que você seja feliz. Brigadeiro.'},
+      {n:'Coxinha 🍗',d:'Salgadinho clássico. O universo tem bom gosto.'},
+      {n:'Açaí 🫐',d:'Energia tropical. O universo te dá força.'},
+      {n:'Tapioca 🥞',d:'Leve e delicioso. O universo aprova.'},
+      {n:'Moqueca 🐟',d:'Frutos do mar e dendê. O universo te leva à Bahia.'},
+      {n:'Pastel 🥟',d:'Crocante por fora. O universo gosta de textura.'},
+      {n:'Vatapá 🍛',d:'Sabor da Bahia. O universo é afro-brasileiro hoje.'},
+      {n:'Frango com Quiabo 🍗',d:'Mineiro de coração. O universo é de Minas hoje.'},
+      {n:'Bolinho de Bacalhau 🐟',d:'Tradição portuguesa no Brasil. O universo mistura culturas.'},
+      {n:'Camarão na Moranga 🎃',d:'Dentro da moranga. O universo é criativo.'},
+      {n:'Romeu e Julieta 🧀',d:'Queijo com goiabada. O universo é romântico.'},
+      {n:'Arroz com Feijão 🍚',d:'O básico é o melhor. O universo é simples hoje.'},
+      {n:'Bolo de Rolo 🎂',d:'Fino e enrolado. O universo tem camadas.'},
+      {n:'Cachaça com Limão 🍋',d:'Caipirinha! O universo precisa de uma bebida.'},
+      {n:'Caruru 🫘',d:'Festa de Iansã. O universo homenageia os Orixás.'},
+      {n:'Empadão Goiano 🥧',d:'Goiás representa. O universo valoriza o interior.'},
+      {n:'Dadinhos de Tapioca 🧊',d:'Petisco gourmet. O universo está sofisticado hoje.'},
+      {n:'Peixe na Brasa 🐟',d:'Simples e gostoso. O universo é pescador hoje.'},
+      {n:'Queijo de Coalho 🧀',d:'Na brasa, com mel. O universo ama o Nordeste.'},
+      {n:'Frutos do Mar 🦞',d:'O oceano no prato. O universo é generoso.'},
+      {n:'Banana da Terra Frita 🍌',d:'Norte do Brasil. O universo te leva para o Pará.'},
+      {n:'Mandioca Frita 🟡',d:'Batata frita? Que nada. Mandioca manda.'},
+      {n:'Galinhada 🐔',d:'Arroz com frango. O universo é aconchegante.'},
+      {n:'Paçoca 🥜',d:'Amendoim moído. Junho eterno. O universo é festa junina.'},
+      {n:'Canjica 🌽',d:'Milho, leite e coco. O universo é doce hoje.'},
+      {n:'Dobradinha 🫕',d:'Para os corajosos. O universo te desafia.'},
+      {n:'Sarapatel 🩸',d:'Pernambuco puro. O universo é raiz.'},
+    ]
+  },
+  {
+    id:'uranus', flag:'🇫🇷', color:'#7ec8e3', glow:'#a0d8ef', size:38, lang:'fr',
+    name:{ko:'천왕성 🔵',en:'Uranus 🔵',ja:'天王星 🔵',zh:'天王星 🔵',es:'Urano 🔵',fr:'Uranus 🔵',pt:'Urano 🔵',hi:'अरुण 🔵',ru:'Уран 🔵',ar:'أورانوس 🔵'},
+    country:{ko:'프랑스',en:'France',ja:'フランス',zh:'法国',es:'Francia',fr:'France',pt:'França',hi:'फ्रांस',ru:'Франция',ar:'فرنسا'},
+    foods:[
+      {n:'Croissant 🥐',d:"L'univers t'offre le petit-déjeuner parfait."},
+      {n:'Baguette 🥖',d:"Pain frais sous le bras. C'est la vie."},
+      {n:'Crêpes 🥞',d:"Sucrées ou salées? L'univers dit les deux."},
+      {n:'Steak Frites 🥩',d:"L'univers est classique aujourd'hui."},
+      {n:'Ratatouille 🫕',d:"L'univers te veut en bonne santé."},
+      {n:"Soupe à l'oignon 🧅",d:"Réconfort total. L'univers t'embrasse."},
+      {n:'Macarons 🎨',d:"Tu mérites quelque chose de joli."},
+      {n:'Raclette 🧀',d:"Fromage fondu sur tout. L'univers est généreux."},
+      {n:'Bouillabaisse 🐟',d:"La mer de Marseille dans ton assiette. Magnifique."},
+      {n:'Cassoulet 🫘',d:"Haricots et saucisses mijotés. L'univers prend son temps."},
+      {n:'Coq au Vin 🐔',d:"Poulet au vin rouge. L'univers est sophistiqué."},
+      {n:'Tartiflette 🥔',d:"Pommes de terre et reblochon. L'univers est savoyard."},
+      {n:'Tarte Tatin 🍎',d:"Renversée mais délicieuse. Comme la vie."},
+      {n:'Brandade de Morue 🐟',d:"Morue écrasée à l'huile d'olive. L'univers est provençal."},
+      {n:'Aligot 🧀',d:"Purée étirée au fromage. L'univers est élastique."},
+      {n:'Pot-au-Feu 🫕',d:"Le plat du dimanche. L'univers est nostalgique."},
+      {n:'Choucroute 🥬',d:"Alsace forever. L'univers aime la charcuterie."},
+      {n:'Escargots 🐌',d:"Ail et beurre. L'univers est aventurier aujourd'hui."},
+      {n:'Foie Gras 🦆',d:"Luxueux et controversé. L'univers assume."},
+      {n:'Quiche Lorraine 🥧',d:"Crème et lardons. L'univers est lorrain."},
+      {n:'Pain au Chocolat 🍫',d:"Le débat croissant vs pain au choc est résolu : pain au choc."},
+      {n:'Crème Brûlée 🍮',d:"La croûte qui craque. L'univers aime le suspense."},
+      {n:'Île Flottante 🍮',d:"Blanc d'oeuf sur crème anglaise. L'univers flotte."},
+      {n:'Salade Niçoise 🥗',d:"Fraîcheur méditerranéenne. L'univers est en vacances."},
+      {n:'Soufflé au Fromage 🧀',d:"Fragile mais magnifique. L'univers vit dangereusement."},
+      {n:'Confit de Canard 🦆',d:"Cuisson lente. L'univers n'est pas pressé."},
+      {n:'Gougères 🧀',d:"Petites bouchées au gruyère. L'univers grignote."},
+      {n:'Profiteroles 🍫',d:"Choux à la crème et chocolat chaud. L'univers est gourmand."},
+      {n:'Paris-Brest 🍩',d:"La roue pâtissière. L'univers aime le cyclisme."},
+      {n:'Andouillette 🌭',d:"Pas pour les âmes sensibles. L'univers te teste."},
+    ]
+  },
+  {
+    id:'neptune', flag:'🇲🇽', color:'#3b82f6', glow:'#60a5fa', size:36, lang:'es',
+    name:{ko:'해왕성 🌊',en:'Neptune 🌊',ja:'海王星 🌊',zh:'海王星 🌊',es:'Neptuno 🌊',fr:'Neptune 🌊',pt:'Netuno 🌊',hi:'वरुण 🌊',ru:'Нептун 🌊',ar:'نبتون 🌊'},
+    country:{ko:'멕시코',en:'Mexico',ja:'メキシコ',zh:'墨西哥',es:'México',fr:'Mexique',pt:'México',hi:'मेक्सिको',ru:'Мексика',ar:'المكسيك'},
+    foods:[
+      {n:'Tacos al Pastor 🌮',d:'El universo habló. Son tacos, definitivamente tacos.'},
+      {n:'Pozole 🍲',d:'Sopa del alma. El universo te cuida hoy.'},
+      {n:'Enchiladas 🫔',d:'Salsa por todas partes. El universo no tiene miedo.'},
+      {n:'Tamales 🫔',d:'Hechos con amor. El universo eligió lo mejor.'},
+      {n:'Chilaquiles 🍳',d:'Desayuno de campeones. El universo madruga.'},
+      {n:'Guacamole 🥑',d:'Extra guac siempre vale. El universo lo confirma.'},
+      {n:'Elote 🌽',d:'Sencillo y perfecto. El universo es sabio.'},
+      {n:'Churros 🍩',d:'Dulce final. El universo te da un capricho.'},
+      {n:'Mole Negro 🍫',d:'30 ingredientes de sabiduría. El universo es complejo.'},
+      {n:'Chiles en Nogada 🌶️',d:'Bandera en el plato. El universo es patriota.'},
+      {n:'Cochinita Pibil 🐷',d:'Bañada en achiote. El universo es yucateco hoy.'},
+      {n:'Tlayuda 🫓',d:'La pizza de Oaxaca. El universo tiene criterio.'},
+      {n:'Sopa de Lima 🍋',d:'Caldo yucateco con lima. El universo es cítrico.'},
+      {n:'Huaraches 🥿',d:'Masa gruesa con todo encima. El universo tiene base.'},
+      {n:'Carnitas 🐷',d:'Cerdo dorado y jugoso. El universo es carnívoro.'},
+      {n:'Flautas 🌯',d:'Crujientes y rodadas. El universo gira contigo.'},
+      {n:'Torta Ahogada 🥖',d:'Ahogada en salsa picante. El universo te reta.'},
+      {n:'Memelas 🫓',d:'Oval y sabrosa. El universo tiene formas únicas.'},
+      {n:'Esquites 🌽',d:'Elote en vaso con crema. El universo es callejero.'},
+      {n:'Caldo de Res 🍲',d:'Caldo reconfortante. El universo te abraza hoy.'},
+      {n:'Birria 🐐',d:'Consomé incluido. El universo moja el taco siempre.'},
+      {n:'Sopes 🍽️',d:'Gorditos con todo. El universo no es flaco.'},
+      {n:'Quesabirria 🌮',d:'La fusión perfecta. El universo innova.'},
+      {n:'Pambazo 🥖',d:'Pan bañado en guajillo. El universo es colorido.'},
+      {n:'Chapulines 🦗',d:'Saltamontes tostados. El universo te desafía hoy.'},
+      {n:'Tepache 🍍',d:'Fermentado de piña. El universo recicla.'},
+      {n:'Atole 🫗',d:'Bebida de maíz. El universo es ancestral.'},
+      {n:'Pan de Muerto 🍞',d:'Para los que ya no están. El universo recuerda.'},
+      {n:'Marquesitas 🥐',d:'Crujiente con nutella. El universo es yucateco y dulce.'},
+      {n:'Agua de Jamaica 🌺',d:'Flor de Jamaica fría. El universo te refresca.'},
+    ]
+  },
+];
+
+// Languages
+const LANGS = [
+  {code:'ko',label:'한국어'},
+  {code:'en',label:'English'},
+  {code:'ja',label:'日本語'},
+  {code:'zh',label:'中文'},
+  {code:'es',label:'Español'},
+  {code:'fr',label:'Français'},
+  {code:'pt',label:'Português'},
+  {code:'hi',label:'हिन्दी'},
+  {code:'ru',label:'Русский'},
+  {code:'ar',label:'العربية'},
+];
+
+const UI = {
+  ko:{title:'우주가 결정해줌',sub:'행성을 선택하면 우주가 오늘 메뉴를 알려드립니다',plabel:'행성을 클릭해서 나라를 선택하세요',selInfo:(n,c)=>`${n} — ${c} 선택됨`,btn:'🪐 우주야, 결정해줘',rlabel:'오늘 우주가 고른 메뉴',again:'다시 뽑기',loading:['우주를 스캔하는 중...','별자리를 해석하는 중...','운명을 계산하는 중...','오늘의 답을 찾는 중...']},
+  en:{title:'The Universe Decides',sub:'Choose a planet and the universe will tell you what to eat',plabel:'Click a planet to select your country',selInfo:(n,c)=>`${n} — ${c} selected`,btn:'🪐 Universe, decide!',rlabel:"Today's cosmic pick",again:'Pick again',loading:['Scanning the cosmos...','Reading the stars...','Calculating your fate...','The universe is thinking...']},
+  ja:{title:'宇宙が決めてくれる',sub:'惑星を選ぶと宇宙が今日のメニューを教えてくれます',plabel:'惑星をクリックして国を選んでください',selInfo:(n,c)=>`${n} — ${c}を選択`,btn:'🪐 宇宙よ、決めてくれ',rlabel:'宇宙が選んだ今日のメニュー',again:'もう一度',loading:['宇宙をスキャン中...','星座を読み取り中...','運命を計算中...','宇宙が考えている...']},
+  zh:{title:'让宇宙来决定',sub:'选择一颗行星，宇宙会告诉你今天吃什么',plabel:'点击行星选择你的国家',selInfo:(n,c)=>`${n} — 已选择${c}`,btn:'🪐 宇宙，请决定！',rlabel:'宇宙今天的选择',again:'再抽一次',loading:['扫描宇宙中...','解读星座中...','计算命运中...','宇宙正在思考...']},
+  es:{title:'El Universo Decide',sub:'Elige un planeta y el universo te dirá qué comer',plabel:'Haz clic en un planeta para seleccionar tu país',selInfo:(n,c)=>`${n} — ${c} seleccionado`,btn:'🪐 ¡Universo, decide!',rlabel:'La elección cósmica de hoy',again:'Elegir de nuevo',loading:['Escaneando el cosmos...','Leyendo las estrellas...','Calculando tu destino...','El universo piensa...']},
+  fr:{title:"L'Univers Décide",sub:"Choisissez une planète et l'univers vous dira quoi manger",plabel:'Cliquez sur une planète pour choisir votre pays',selInfo:(n,c)=>`${n} — ${c} sélectionné`,btn:"🪐 Univers, décide !",rlabel:"Le choix cosmique d'aujourd'hui",again:'Choisir à nouveau',loading:['Scanning le cosmos...','Lisant les étoiles...','Calculant ton destin...',"L'univers réfléchit..."]},
+  pt:{title:'O Universo Decide',sub:'Escolha um planeta e o universo dirá o que comer hoje',plabel:'Clique em um planeta para selecionar seu país',selInfo:(n,c)=>`${n} — ${c} selecionado`,btn:'🪐 Universo, decide!',rlabel:'A escolha cósmica de hoje',again:'Escolher novamente',loading:['Escaneando o cosmos...','Lendo as estrelas...','Calculando seu destino...','O universo pensa...']},
+  hi:{title:'ब्रह्मांड तय करेगा',sub:'एक ग्रह चुनें और ब्रह्मांड आज का खाना बताएगा',plabel:'देश चुनने के लिए ग्रह पर क्लिक करें',selInfo:(n,c)=>`${n} — ${c} चुना गया`,btn:'🪐 ब्रह्मांड, तय करो!',rlabel:'आज की ब्रह्मांडीय पसंद',again:'फिर से चुनें',loading:['ब्रह्मांड को स्कैन कर रहे हैं...','तारों को पढ़ रहे हैं...','भाग्य की गणना हो रही है...','ब्रह्मांड सोच रहा है...']},
+  ru:{title:'Вселенная решает',sub:'Выберите планету и вселенная скажет что съесть',plabel:'Нажмите на планету для выбора страны',selInfo:(n,c)=>`${n} — выбрано ${c}`,btn:'🪐 Вселенная, решай!',rlabel:'Космический выбор сегодня',again:'Выбрать снова',loading:['Сканирование космоса...','Чтение звёзд...','Вычисление судьбы...','Вселенная думает...']},
+  ar:{title:'الكون يقرر',sub:'اختر كوكباً وسيخبرك الكون بما ستأكل اليوم',plabel:'انقر على كوكب لاختيار بلدك',selInfo:(n,c)=>`${n} — تم اختيار ${c}`,btn:'🪐 أيها الكون، قرر!',rlabel:'اختيار الكون اليوم',again:'اختر مجدداً',loading:['مسح الكون...','قراءة النجوم...','حساب مصيرك...','الكون يفكر...']},
+};
+
+// ── STATE ──────────────────────────────────────────────
+let uiLang = 'ko';    // UI display language (user choice)
+let selected = null;  // selected planet
+let analyzing = false;
+
+// ── INIT ──────────────────────────────────────────────
+function init(){
+  buildStars();
+  buildLangBar();
+  buildSolarSystem();
+  applyUI();
+}
+
+function buildStars(){
+  const sf = document.getElementById('starfield');
+  for(let i=0;i<240;i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = Math.random()*2.5+.5;
+    s.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*4}s;--delay:${Math.random()*4}s;opacity:${.1+Math.random()*.5}`;
+    sf.appendChild(s);
+  }
+}
+
+function buildLangBar(){
+  const bar = document.getElementById('lang-bar');
+  bar.innerHTML = '';
+  LANGS.forEach(l => {
+    const btn = document.createElement('button');
+    btn.className = 'lang-btn' + (l.code === uiLang ? ' on' : '');
+    btn.textContent = l.label;
+    btn.onclick = () => setUILang(l.code);
+    bar.appendChild(btn);
+  });
+}
+
+function setUILang(code){
+  uiLang = code;
+  buildLangBar();
+  applyUI();
+  // re-render result if visible
+  const rc = document.getElementById('result');
+  if(rc.classList.contains('show') && selected){
+    // just re-render planet info line
+    const dot = rc.querySelector('.result-dot');
+    const pinfo = rc.querySelector('.result-planet');
+    if(pinfo && dot){
+      const pName = selected.name[uiLang] || selected.name.en;
+      pinfo.innerHTML = `<div class="result-dot" style="background:${selected.color}"></div>${selected.flag} ${pName}`;
+    }
+  }
+  // update planet names
+  document.querySelectorAll('.planet-name').forEach(el => {
+    const pid = el.dataset.pid;
+    if(pid){
+      const p = PLANETS.find(x=>x.id===pid);
+      if(p) el.textContent = p.name[uiLang] || p.name.en;
+    }
+  });
+  // update selected info
+  if(selected) updateSelInfo();
+  document.getElementById('decide-btn').textContent = UI[uiLang]?.btn || UI.ko.btn;
+}
+
+function buildSolarSystem(){
+  const wrap = document.getElementById('solar');
+  wrap.innerHTML = '';
+  const W = wrap.offsetWidth || Math.min(680, window.innerWidth*0.96);
+
+  const orbits = [0, .14, .21, .29, .37, .47, .56, .64, .72];
+
+  PLANETS.forEach((p,i) => {
+    if(p.isSun){
+      const sun = document.createElement('div');
+      sun.className = 'sun';
+      sun.id = 'pw-sun';
+      const sz = p.size*(W/680);
+      sun.style.cssText = `width:${sz}px;height:${sz}px;background:radial-gradient(circle at 35% 35%,#fff9b0,#ffd700 40%,#ff8c00 70%,#ff4500);`;
+      sun.onclick = () => selectPlanet(p);
+      const glow = document.createElement('div');
+      glow.className = 'sun-glow';
+      glow.style.cssText = `width:${sz*1.7}px;height:${sz*1.7}px;background:radial-gradient(circle,rgba(255,210,0,.35),transparent 70%);`;
+      sun.appendChild(glow);
+      const fl = document.createElement('div');
+      fl.style.cssText = `font-size:${sz*.42}px;position:relative;z-index:2;`;
+      fl.textContent = p.flag;
+      sun.appendChild(fl);
+      wrap.appendChild(sun);
+      return;
+    }
+
+    const r = orbits[i] * W;
+    const orb = document.createElement('div');
+    orb.className = 'orbit';
+    orb.style.cssText = `width:${r*2}px;height:${r*2}px;`;
+    wrap.appendChild(orb);
+
+    const startDeg = Math.random()*360;
+    const spd = 9 + i*3.2;
+    const po = document.createElement('div');
+    po.className = 'planet-orbit';
+    po.style.cssText = `width:${r*2}px;height:${r*2}px;--spd:${spd}s;--start:${startDeg}deg;`;
+
+    const pw = document.createElement('div');
+    pw.className = 'planet-wrap';
+    pw.id = 'pw-' + p.id;
+    pw.style.cssText = `top:0;left:50%;--spd:${spd}s;--start:${startDeg}deg;--pc:${p.glow};`;
+    pw.onclick = () => selectPlanet(p);
+
+    const sz = p.size*(W/680);
+    const body = document.createElement('div');
+    body.className = 'planet-body';
+    body.style.cssText = `width:${sz}px;height:${sz}px;background:${getPlanetGrad(p.id,p.color)};`;
+
+    if(p.id==='saturn'){
+      const ring = document.createElement('div');
+      ring.style.cssText = `position:absolute;width:${sz*1.9}px;height:${sz*.38}px;border-radius:50%;border:${sz*.09}px solid rgba(232,212,77,.45);top:50%;left:50%;transform:translate(-50%,-50%) rotateX(72deg);pointer-events:none;z-index:0;`;
+      body.appendChild(ring);
+    }
+
+    const flag = document.createElement('div');
+    flag.className = 'planet-flag';
+    flag.textContent = p.flag;
+
+    const name = document.createElement('div');
+    name.className = 'planet-name';
+    name.dataset.pid = p.id;
+    name.textContent = p.name[uiLang] || p.name.en;
+
+    pw.appendChild(body);
+    pw.appendChild(flag);
+    pw.appendChild(name);
+    po.appendChild(pw);
+    wrap.appendChild(po);
+  });
+}
+
+function getPlanetGrad(id,base){
+  const g={
+    mercury:'radial-gradient(circle at 30% 30%,#d4d4d4,#a0a0a0 50%,#707070)',
+    venus:'radial-gradient(circle at 35% 30%,#f5deb3,#daa520 50%,#b8860b)',
+    earth:'radial-gradient(circle at 30% 25%,#87ceeb,#2e8b57 40%,#1a5276)',
+    mars:'radial-gradient(circle at 35% 30%,#cd5c5c,#8b2500 60%,#5c1a00)',
+    jupiter:'radial-gradient(circle at 30% 40%,#c9844a,#e8b87a 30%,#c9844a 50%,#a0522d)',
+    saturn:'radial-gradient(circle at 35% 30%,#f0e060,#c8a830 50%,#8b6914)',
+    uranus:'radial-gradient(circle at 30% 30%,#aee8f0,#7ec8e3 50%,#4a9ab0)',
+    neptune:'radial-gradient(circle at 30% 30%,#6090e0,#3b5fe0 50%,#1a3a9a)',
+  };
+  return g[id]||`radial-gradient(circle,${base},${base}88)`;
+}
+
+function selectPlanet(p){
+  selected = p;
+  document.querySelectorAll('.planet-wrap,.sun').forEach(el=>el.classList.remove('selected'));
+  const el = document.getElementById('pw-'+p.id);
+  if(el) el.classList.add('selected');
+  // ripple
+  if(el){const r=document.createElement('div');r.className='ripple';el.appendChild(r);setTimeout(()=>r.remove(),700);}
+  updateSelInfo();
+  document.getElementById('decide-btn').disabled = false;
+  document.getElementById('decide-btn').textContent = UI[uiLang]?.btn || UI.ko.btn;
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('result').style.display = 'none';
+  // Sound ping on select
+  if(soundOn && audioCtx){
+    const osc=audioCtx.createOscillator();
+    const g=audioCtx.createGain();
+    osc.frequency.value=330;osc.type='sine';
+    g.gain.setValueAtTime(0,audioCtx.currentTime);
+    g.gain.linearRampToValueAtTime(.06,audioCtx.currentTime+.03);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.5);
+    osc.connect(g);g.connect(masterGain);
+    osc.start();osc.stop(audioCtx.currentTime+.6);
+  }
+}
+
+function updateSelInfo(){
+  if(!selected) return;
+  const si = document.getElementById('sel-info');
+  const pName = selected.name[uiLang] || selected.name.en;
+  const cName = selected.country[uiLang] || selected.country.en;
+  const L = UI[uiLang] || UI.ko;
+  si.textContent = L.selInfo(pName, cName);
+  si.classList.add('active');
+}
+
+function applyUI(){
+  const L = UI[uiLang] || UI.ko;
+  document.getElementById('ht-main').textContent = L.title;
+  document.getElementById('ht-sub').textContent = L.sub;
+  document.getElementById('planet-label').textContent = L.plabel;
+  document.getElementById('decide-btn').textContent = L.btn;
+  document.title = L.title;
+  document.documentElement.lang = uiLang;
+  if(uiLang==='ar') document.body.style.direction='rtl';
+  else document.body.style.direction='ltr';
+}
+
+async function decide(){
+  if(!selected || analyzing) return;
+  analyzing = true;
+  const btn = document.getElementById('decide-btn');
+  const loadWrap = document.getElementById('loading');
+  const loadText = document.getElementById('loading-text');
+  const rc = document.getElementById('result');
+  const L = UI[uiLang] || UI.ko;
+
+  btn.disabled = true;
+  rc.classList.remove('show'); rc.style.display='none';
+  loadWrap.classList.add('show');
+
+  const msgs = L.loading;
+  let mi=0; loadText.textContent=msgs[0];
+  const t=setInterval(()=>{mi=(mi+1)%msgs.length;loadText.textContent=msgs[mi];},650);
+
+  await sleep(2600);
+  clearInterval(t);
+  loadWrap.classList.remove('show');
+
+  const foods = selected.foods;
+  const food = foods[Math.floor(Math.random()*foods.length)];
+  const pName = selected.name[uiLang] || selected.name.en;
+
+  rc.innerHTML=`
+    <div class="result-label">${L.rlabel}</div>
+    <div class="result-food">${food.n}</div>
+    <div class="result-desc">${food.d}</div>
+    <div class="result-planet">
+      <div class="result-dot" style="background:${selected.color}"></div>
+      ${selected.flag} ${pName}
+    </div>
+    <button class="again-btn" onclick="again()">${L.again}</button>`;
+  rc.style.display='block';
+  rc.offsetHeight;
+  rc.classList.add('show');
+  btn.disabled=false;
+  analyzing=false;
+
+  // Result sound
+  if(soundOn && audioCtx){
+    [523,659,784].forEach((f,i)=>{
+      const osc=audioCtx.createOscillator();
+      const g=audioCtx.createGain();
+      osc.frequency.value=f;osc.type='sine';
+      const t0=audioCtx.currentTime+i*.12;
+      g.gain.setValueAtTime(0,t0);
+      g.gain.linearRampToValueAtTime(.07,t0+.05);
+      g.gain.exponentialRampToValueAtTime(.0001,t0+.8);
+      osc.connect(g);g.connect(masterGain);
+      osc.start(t0);osc.stop(t0+.9);
+    });
+  }
+}
+
+function again(){
+  const rc=document.getElementById('result');
+  rc.classList.remove('show');
+  setTimeout(()=>{rc.style.display='none';decide();},300);
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+window.addEventListener('load',init);
+window.addEventListener('resize',()=>{
+  document.getElementById('solar').innerHTML='';
+  buildSolarSystem();
+});
+</script>
+</body>
+</html>
